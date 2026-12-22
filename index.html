@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Exodus Cove</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a222c;
+      --card-hover: #232d3b;
+      --border: #2c3849;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --amber: #d29922;
+      --danger: #f85149;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 72px;
+      user-select: none;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      background: rgba(15, 20, 25, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    header h1 { font-size: 1.05rem; margin: 0; letter-spacing: 0.4px; }
+    .sub { font-size: 0.75rem; color: var(--muted); }
+
+    .resources {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 16px 0;
+    }
+
+    .res-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .res-label { font-size: 0.72rem; color: var(--muted); }
+    .res-val { font-size: 0.95rem; font-weight: 700; margin-top: 2px; }
+    .res-rate { font-size: 0.68rem; color: var(--accent); margin-top: 1px; }
+
+    main { padding: 12px 16px; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      font-size: 0.9rem;
+      margin: 0 0 8px;
+      color: var(--amber);
+    }
+
+    .log-feed {
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: var(--text);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(44, 56, 73, 0.5);
+    }
+
+    .log-entry:last-child { border-bottom: none; }
+
+    button {
+      width: 100%;
+      background: var(--card-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; }
+    button.primary { background: #1f3d28; border-color: var(--accent); color: #d2f8d8; }
+    button.warn { background: #3b2a14; border-color: var(--amber); color: #fde68a; }
+
+    .grid-map {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .tile {
+      aspect-ratio: 1;
+      background: #131a21;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .tile.fog { background: #0b0f14; color: #26303d; font-size: 0.9rem; }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(44, 56, 73, 0.5);
+    }
+
+    .row:last-child { border-bottom: none; }
+    .row-info { font-size: 0.85rem; }
+    .row-sub { font-size: 0.72rem; color: var(--muted); }
+
+    .row-actions { display: flex; gap: 6px; }
+    .row-actions button { width: auto; padding: 8px 12px; margin: 0; font-size: 0.8rem; }
+
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 20, 25, 0.98);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    }
+
+    nav button {
+      margin: 0;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.72rem;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    nav button.active { color: var(--accent); }
+    .nav-icon { font-size: 1.1rem; }
+
+    .banner {
+      background: #1f3d28;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Exodus Cove</h1>
+      <div class="sub" id="statusLine">Pod shoreline, Seeder ship in orbit</div>
+    </div>
+    <div class="sub" id="popDisplay">Pop: 1 / 1</div>
+  </header>
+
+  <div class="resources">
+    <div class="res-box">
+      <div class="res-label">🪵 Wood</div>
+      <div class="res-val" id="woodVal">0 / 100</div>
+      <div class="res-rate" id="woodRate">+0/s</div>
+    </div>
+    <div class="res-box">
+      <div class="res-label">🪨 Stone</div>
+      <div class="res-val" id="stoneVal">0 / 100</div>
+      <div class="res-rate" id="stoneRate">+0/s</div>
+    </div>
+    <div class="res-box">
+      <div class="res-label">🥥 Food</div>
+      <div class="res-val" id="foodVal">0 / 100</div>
+      <div class="res-rate" id="foodRate">+0/s</div>
+    </div>
+  </div>
+
+  <main>
+    <div class="banner" id="offlineBanner"></div>
+
+    <!-- CAMP TAB (A Dark Room style) -->
+    <section id="tab-camp" class="panel active">
+      <div class="card">
+        <h2>Shoreline Log</h2>
+        <div class="log-feed" id="logFeed"></div>
+      </div>
+
+      <div class="card">
+        <h2>Actions</h2>
+        <button class="primary" onclick="gather('wood', 5)">🪵 Gather Driftwood (+5)</button>
+        <button onclick="gather('stone', 3)">🪨 Collect Cove Stone (+3)</button>
+        <button onclick="gather('food', 4)">🥥 Forage Shore Fruit (+4)</button>
+        <button class="warn" id="fireBtn" onclick="buildCampfire()">🔥 Build Campfire (15 Wood)</button>
+      </div>
+    </section>
+
+    <!-- COVE GRID TAB (Home Quest style) -->
+    <section id="tab-cove" class="panel">
+      <div class="card">
+        <h2>Settlement Grid</h2>
+        <div class="sub">Expand your pod camp across the cove</div>
+        <div class="grid-map" id="gridMap"></div>
+      </div>
+
+      <div class="card">
+        <h2>Build Structures</h2>
+        <div id="buildList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Assign Workers (<span id="idleWorkers">1</span> idle)</h2>
+        <div id="workerList"></div>
+      </div>
+    </section>
+
+    <!-- EXPLORE TAB (Fog of war) -->
+    <section id="tab-explore" class="panel">
+      <div class="card">
+        <h2>Explore Exodus Cove</h2>
+        <div class="sub">Push back the fog to discover resources and ruins.</div>
+        <div id="exploreInfo" style="font-size:0.85rem; margin:10px 0;">
+          Sectors revealed: <strong id="sectorsVal">1 / 12</strong>
+        </div>
+        <button class="primary" id="exploreBtn" onclick="exploreSector()">
+          🧭 Scout Next Sector (10 Food, 10 Wood)
+        </button>
+      </div>
+    </section>
+
+    <!-- SAVE TAB -->
+    <section id="tab-save" class="panel">
+      <div class="card">
+        <h2>Save & Backup</h2>
+        <div class="sub">Auto-saves locally in Safari every 5 seconds.</div>
+        <button class="primary" onclick="exportSave()">📋 Export Save String</button>
+        <button onclick="importSave()">📥 Import Save String</button>
+        <button style="border-color: var(--danger); color: var(--danger);" onclick="resetSave()">
+          ⚠️ Reset Game
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" onclick="switchTab('camp', this)">
+      <span class="nav-icon">🔥</span>Camp
+    </button>
+    <button onclick="switchTab('cove', this)">
+      <span class="nav-icon">🏘️</span>Cove
+    </button>
+    <button onclick="switchTab('explore', this)">
+      <span class="nav-icon">🧭</span>Explore
+    </button>
+    <button onclick="switchTab('save', this)">
+      <span class="nav-icon">💾</span>Save
+    </button>
+  </nav>
+
+  <script>
+    const SAVE_KEY = "exodus_cove_save_v1";
+
+    const DEFAULT_STATE = {
+      wood: 0,
+      stone: 0,
+      food: 0,
+      storage: 100,
+      pop: 1,
+      maxPop: 1,
+      campfireLit: false,
+      sectors: 1,
+      maxSectors: 12,
+      buildings: { shelter: 0, lumber: 0, quarry: 0, farm: 0, store: 0 },
+      workers: { lumber: 0, quarry: 0, farm: 0 },
+      logs: [
+        "Your landing pod settles into the dark sand of Exodus Cove.",
+        "Above the clouds, the Seeder ship glows like a pale star.",
+        "The night wind is cold. Gather driftwood and light a campfire."
+      ],
+      lastTick: Date.now()
+    };
+
+    const BUILDING_DEFS = [
+      { id: "shelter", name: "Pod Shelter", icon: "⛺", desc: "+2 Max Pop", cost: { wood: 20, stone: 5 } },
+      { id: "lumber", name: "Timber Post", icon: "🪓", desc: "Unlocks Woodcutter slot", cost: { wood: 15 } },
+      { id: "quarry", name: "Stone Pit", icon: "⛏️", desc: "Unlocks Miner slot", cost: { wood: 20, stone: 5 } },
+      { id: "farm", name: "Bamboo Patch", icon: "🌾", desc: "Unlocks Forager slot", cost: { wood: 15, food: 5 } },
+      { id: "store", name: "Supply Crate", icon: "📦", desc: "+100 Max Storage", cost: { wood: 30, stone: 15 } }
+    ];
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_STATE), ...parsed };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      state.lastTick = Date.now();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    }
+
+    function addLog(msg) {
+      state.logs.unshift(msg);
+      if (state.logs.length > 25) state.logs.pop();
+    }
+
+    function getRates() {
+      return {
+        wood: state.workers.lumber * 1.0,
+        stone: state.workers.quarry * 0.6,
+        food: state.workers.farm * 0.8
+      };
+    }
+
+    function applyTick(seconds, showBanner = false) {
+      if (seconds <= 0) return;
+      const r = getRates();
+      const dw = Math.min(state.storage - state.wood, r.wood * seconds);
+      const ds = Math.min(state.storage - state.stone, r.stone * seconds);
+      const df = Math.min(state.storage - state.food, r.food * seconds);
+
+      state.wood = Math.max(0, state.wood + dw);
+      state.stone = Math.max(0, state.stone + ds);
+      state.food = Math.max(0, state.food + df);
+
+      if (showBanner && seconds >= 30 && (dw > 0 || ds > 0 || df > 0)) {
+        const banner = document.getElementById("offlineBanner");
+        const mins = Math.floor(seconds / 60);
+        const timeStr = mins > 0 ? `${mins}m` : `${Math.floor(seconds)}s`;
+        banner.style.display = "block";
+        banner.textContent = `Welcome back! While away (${timeStr}), your camp gathered +${Math.floor(dw)} Wood, +${Math.floor(ds)} Stone, +${Math.floor(df)} Food.`;
+      }
+    }
+
+    function gather(type, amount) {
+      state[type] = Math.min(state.storage, state[type] + amount);
+      render();
+    }
+
+    function buildCampfire() {
+      if (state.campfireLit || state.wood < 15) return;
+      state.wood -= 15;
+      state.campfireLit = true;
+      state.maxPop += 1;
+      state.pop += 1;
+      addLog("The campfire roars to life. Warmth spreads across the sand.");
+      addLog("A second survivor spots the glow and joins your camp!");
+      render();
+      saveState();
+    }
+
+    function build(id) {
+      const def = BUILDING_DEFS.find(b => b.id === id);
+      if (!def) return;
+      for (const [res, amt] of Object.entries(def.cost)) {
+        if (state[res] < amt) return;
+      }
+      for (const [res, amt] of Object.entries(def.cost)) {
+        state[res] -= amt;
+      }
+      state.buildings[id]++;
+      if (id === "shelter") {
+        state.maxPop += 2;
+        state.pop = Math.min(state.maxPop, state.pop + 2);
+      }
+      if (id === "store") {
+        state.storage += 100;
+      }
+      addLog(`Built ${def.icon} ${def.name}.`);
+      render();
+      saveState();
+    }
+
+    function getIdleWorkers() {
+      const used = state.workers.lumber + state.workers.quarry + state.workers.farm;
+      return state.pop - used;
+    }
+
+    function assignWorker(job, delta) {
+      if (delta > 0) {
+        if (getIdleWorkers() <= 0) return;
+        if (state.workers[job] >= state.buildings[job]) return;
+        state.workers[job]++;
+      } else {
+        if (state.workers[job] <= 0) return;
+        state.workers[job]--;
+      }
+      render();
+      saveState();
+    }
+
+    function exploreSector() {
+      if (state.sectors >= state.maxSectors) return;
+      if (state.food < 10 || state.wood < 10) return;
+      state.food -= 10;
+      state.wood -= 10;
+      state.sectors++;
+      const finds = [
+        "You chart a quiet tide pool rich with smooth cove stone (+15 Stone).",
+        "You discover wild fruit groves inland (+20 Food).",
+        "You salvage alloy scrap near an old drone crater (+25 Wood, +10 Stone).",
+        "You spot strange ruins beneath the palms. The Seeder stays silent."
+      ];
+      const msg = finds[(state.sectors - 2) % finds.length];
+      if (state.sectors % 2 === 0) state.stone = Math.min(state.storage, state.stone + 15);
+      else state.food = Math.min(state.storage, state.food + 20);
+      addLog(`Sector ${state.sectors} revealed: ${msg}`);
+      render();
+      saveState();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(`tab-${name}`).classList.add("active");
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function exportSave() {
+      saveState();
+      const str = btoa(JSON.stringify(state));
+      navigator.clipboard?.writeText(str);
+      prompt("Copy your save string:", str);
+    }
+
+    function importSave() {
+      const str = prompt("Paste your save string:");
+      if (!str) return;
+      try {
+        const parsed = JSON.parse(atob(str.trim()));
+        state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+        saveState();
+        render();
+        alert("Save imported!");
+      } catch {
+        alert("Invalid save string.");
+      }
+    }
+
+    function resetSave() {
+      if (!confirm("Reset Exodus Cove back to day 1?")) return;
+      localStorage.removeItem(SAVE_KEY);
+      state = structuredClone(DEFAULT_STATE);
+      render();
+    }
+
+    function render() {
+      const r = getRates();
+      document.getElementById("woodVal").textContent = `${Math.floor(state.wood)} / ${state.storage}`;
+      document.getElementById("stoneVal").textContent = `${Math.floor(state.stone)} / ${state.storage}`;
+      document.getElementById("foodVal").textContent = `${Math.floor(state.food)} / ${state.storage}`;
+      document.getElementById("woodRate").textContent = `+${r.wood.toFixed(1)}/s`;
+      document.getElementById("stoneRate").textContent = `+${r.stone.toFixed(1)}/s`;
+      document.getElementById("foodRate").textContent = `+${r.food.toFixed(1)}/s`;
+      document.getElementById("popDisplay").textContent = `Pop: ${state.pop} / ${state.maxPop}`;
+      document.getElementById("idleWorkers").textContent = getIdleWorkers();
+      document.getElementById("sectorsVal").textContent = `${state.sectors} / ${state.maxSectors}`;
+
+      const fireBtn = document.getElementById("fireBtn");
+      if (state.campfireLit) {
+        fireBtn.textContent = "🔥 Campfire Burning";
+        fireBtn.disabled = true;
+      } else {
+        fireBtn.disabled = state.wood < 15;
+      }
+
+      document.getElementById("logFeed").innerHTML = state.logs
+        .map(l => `<div class="log-entry">${l}</div>`).join("");
+
+      const gridTiles = [];
+      if (state.campfireLit) gridTiles.push("🔥");
+      else gridTiles.push("🛸");
+      for (const def of BUILDING_DEFS) {
+        for (let i = 0; i < state.buildings[def.id]; i++) gridTiles.push(def.icon);
+      }
+      while (gridTiles.length < 18) gridTiles.push("·");
+      document.getElementById("gridMap").innerHTML = gridTiles.slice(0, 18)
+        .map(t => `<div class="tile ${t === '·' ? 'fog' : ''}">${t}</div>`).join("");
+
+      document.getElementById("buildList").innerHTML = BUILDING_DEFS.map(def => {
+        const costText = Object.entries(def.cost).map(([k, v]) => `${v} ${k}`).join(", ");
+        const canAfford = Object.entries(def.cost).every(([k, v]) => state[k] >= v);
+        return `
+          <div class="row">
+            <div class="row-info">
+              <strong>${def.icon} ${def.name}</strong> (${state.buildings[def.id]})
+              <div class="row-sub">${def.desc} | Cost: ${costText}</div>
+            </div>
+            <div class="row-actions">
+              <button ${canAfford ? "" : "disabled"} onclick="build('${def.id}')">Build</button>
+            </div>
+          </div>`;
+      }).join("");
+
+      const jobs = [
+        { id: "lumber", label: "Woodcutter", icon: "🪓" },
+        { id: "quarry", label: "Miner", icon: "⛏️" },
+        { id: "farm", label: "Forager", icon: "🌾" }
+      ];
+      document.getElementById("workerList").innerHTML = jobs.map(j => `
+        <div class="row">
+          <div class="row-info">
+            <strong>${j.icon} ${j.label}</strong>
+            <div class="row-sub">${state.workers[j.id]} / ${state.buildings[j.id]} assigned</div>
+          </div>
+          <div class="row-actions">
+            <button onclick="assignWorker('${j.id}', -1)">-</button>
+            <button onclick="assignWorker('${j.id}', 1)">+</button>
+          </div>
+        </div>`).join("");
+
+      const expBtn = document.getElementById("exploreBtn");
+      expBtn.disabled = state.sectors >= state.maxSectors || state.food < 10 || state.wood < 10;
+    }
+
+    // Run offline catch-up once on load
+    const elapsed = Math.max(0, (Date.now() - state.lastTick) / 1000);
+    applyTick(elapsed, true);
+    render();
+
+    // Live 1-second simulation tick + auto-save every 5 seconds
+    let ticks = 0;
+    setInterval(() => {
+      applyTick(1, false);
+      render();
+      ticks++;
+      if (ticks % 5 === 0) saveState();
+    }, 1000);
+  </script>
+</body>
+</html>
